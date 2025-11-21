@@ -1,0 +1,434 @@
+{
+  "name": "School Fee and Messaging Automation System",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "d1d6a5cd-5149-4b52-a26b-429420c8dfa7",
+      "name": "Monthly Fee Reminder Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        3520,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "schoolName",
+              "value": "Beacon House School",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "feeAmount",
+              "value": 10000,
+              "type": "number"
+            },
+            {
+              "id": "id-3",
+              "name": "dueDateDay",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "id-4",
+              "name": "schoolEmail",
+              "value": "misbahkhalidpmb123@gmail.com",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "schoolPhone",
+              "value": "03707611243",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "3c1db6f1-53fa-4a3a-8e5e-dc30ec0e1fe4",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3744,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1q__68Q40dXHm1rKvA3Z3Kq5V2cqKecjWEyHyGajdptw",
+          "mode": "list",
+          "cachedResultName": "student data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q__68Q40dXHm1rKvA3Z3Kq5V2cqKecjWEyHyGajdptw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q__68Q40dXHm1rKvA3Z3Kq5V2cqKecjWEyHyGajdptw/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "757a6779-da15-4243-910b-8c0de4b105f3",
+      "name": "Get Student Fee Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3968,
+        688
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zr857AT4aKzsAYSd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Process student fee data and calculate fee status\nconst item = $input.item.json;\n\n// Extract student information\nconst studentName = item.studentName || item.student_name || item.name || '';\nconst feeStatus = item.feeStatus || item.fee_status || item.status || '';\nconst feeAmount = parseFloat(item.feeAmount || item.fee_amount || item.amount || 0);\nconst dueDate = item.dueDate || item.due_date || item.date || '';\nconst parentName = item.parentName || item.parent_name || item.guardian || '';\nconst parentPhone = item.parentPhone || item.parent_phone || item.phone || item.whatsapp || '';\nconst parentEmail = item.parentEmail || item.parent_email || item.email || '';\n\n// Check if fee is unpaid\nconst isUnpaid = feeStatus.toLowerCase() === 'unpaid' || feeStatus.toLowerCase() === 'pending' || feeStatus.toLowerCase() === 'overdue';\n\n// Calculate days overdue\nlet daysOverdue = 0;\nif (dueDate && isUnpaid) {\n  const due = new Date(dueDate);\n  const today = new Date();\n  const diffTime = today - due;\n  daysOverdue = Math.floor(diffTime / (1000 * 60 * 60 * 24));\n  daysOverdue = daysOverdue > 0 ? daysOverdue : 0;\n}\n\n// Prepare output data\nreturn {\n  studentName,\n  feeStatus,\n  feeAmount,\n  dueDate,\n  isUnpaid,\n  daysOverdue,\n  parentName,\n  parentPhone,\n  parentEmail,\n  originalData: item\n};"
+      },
+      "id": "13331c24-0c62-4d00-9b22-3f019a76b893",
+      "name": "Process Fee Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4192,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.feeStatus }}",
+              "rightValue": "unpaid",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8a5852d9-c1b4-467d-b557-24c9ceff3b08",
+      "name": "Check Fee Status",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4416,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "messageText",
+              "value": "=Dear {{ $json.studentName }}, this is a reminder that your fee of {{ $json.feeAmount }} is due on {{ $json.dueDate }}. Please make the payment at your earliest convenience. For payment instructions, please contact the school office.",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "emailSubject",
+              "value": "=Fee Reminder - {{ $json.studentName }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "emailBody",
+              "value": "=<html><body><div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;\"><div style=\"text-align: center; padding: 20px;\"><img src=\"{{ $json.schoolLogo }}\" alt=\"School Logo\" style=\"max-width: 200px;\"></div><h2 style=\"color: #333;\">Fee Payment Reminder</h2><p>Dear {{ $json.studentName }},</p><p>This is a friendly reminder regarding your pending fee payment.</p><div style=\"background-color: #f5f5f5; padding: 15px; border-radius: 5px; margin: 20px 0;\"><strong>Student Details:</strong><br>Name: {{ $json.studentName }}<br>Student ID: {{ $json.studentId }}<br>Class: {{ $json.class }}</div><div style=\"background-color: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0;\"><strong>Payment Information:</strong><br>Amount Due: {{ $json.feeAmount }}<br>Due Date: {{ $json.dueDate }}<br>Payment Method: {{ $json.paymentMethod }}</div><p>Please ensure timely payment to avoid any late fees. If you have already made the payment, please disregard this message.</p><p>For any queries, please contact the school office.</p><p>Best regards,<br>School Administration</p></div></body></html>",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "7f22d583-d2e5-4131-923c-71712ca1e948",
+      "name": "Format Fee Reminder Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4640,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Workflow Configuration').first().json.schoolEmail }}",
+        "toEmail": "={{ $json.parentEmail }}",
+        "subject": "={{ $('Format Fee Reminder Message').first().json.emailSubject }}",
+        "html": "={{ $json.output }}",
+        "options": {}
+      },
+      "id": "9cac238f-9d18-4e66-a35a-b752d29bc926",
+      "name": "Send Email Reminder",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        5216,
+        688
+      ],
+      "webhookId": "f0a45884-3c7b-4afa-a33c-11effc40aa02",
+      "credentials": {
+        "smtp": {
+          "id": "0FCOEuf6KbIPigtA",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Get Student Fee Data').params.documentId.value }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Get Student Fee Data').params.sheetName.value }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "reminderSent": "Yes",
+            "lastReminderDate": "={{ $now.format('yyyy-MM-dd') }}"
+          },
+          "matchingColumns": [
+            "studentId"
+          ],
+          "schema": [
+            {
+              "id": "reminderSent",
+              "displayName": "reminderSent",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lastReminderDate",
+              "displayName": "lastReminderDate",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "64b8df02-9519-4870-b848-f5293bff0d6f",
+      "name": "Update Reminder Sent Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5440,
+        688
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zr857AT4aKzsAYSd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Generate a personalized and polite fee reminder email for student: {{ $json.studentName }}, Fee Amount: {{ $json.feeAmount }}, Due Date: {{ $json.dueDate }}, Days Overdue: {{ $json.daysOverdue }}. Include school name: {{ $('Workflow Configuration').first().json.schoolName }}",
+        "options": {
+          "systemMessage": "You are writing fee reminder emails for Beacon House School in Pakistan. Write in a mix of professional English and Urdu where appropriate.\n\nCreate polite, respectful messages that:\n1. Start with \"Assalam-o-Alaikum\" or \"Dear Parent/Guardian\"\n2. Mention student name, fee amount in PKR, and due date clearly\n3. If days overdue, politely mention it\n4. Include payment instructions: \"Kindly visit school accounts office or contact 03707611243\"\n5. Add: \"Bank Transfer: HBL Account - Beacon House School (Account details available at office)\"\n6. End with: \"JazakAllah for your cooperation. Best regards, Beacon House School Administration\"\n7. Keep tone friendly but professional\n8. Return ONLY HTML email body without subject"
+        }
+      },
+      "id": "8e6cdbc3-3cb4-4a34-b3d3-33fcc5d857eb",
+      "name": "Generate Personalized Message",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        4864,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-1.5-flash",
+        "options": {
+          "maxOutputTokens": 2048
+        }
+      },
+      "id": "199fae62-8b9a-4cea-8e9e-ee154b24c1c7",
+      "name": "Google Gemini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        4936,
+        912
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ubzEH6mqCIRL4FJA",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Monthly Fee Reminder Schedule": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Get Student Fee Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Student Fee Data": {
+      "main": [
+        [
+          {
+            "node": "Process Fee Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Fee Status": {
+      "main": [
+        [
+          {
+            "node": "Check Fee Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Fee Status": {
+      "main": [
+        [
+          {
+            "node": "Format Fee Reminder Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Fee Reminder Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Fee Reminder Message": {
+      "main": [
+        [
+          {
+            "node": "Generate Personalized Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Personalized Message",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Personalized Message": {
+      "main": [
+        [
+          {
+            "node": "Send Email Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email Reminder": {
+      "main": [
+        [
+          {
+            "node": "Update Reminder Sent Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": -1,
+    "availableInMCP": false
+  },
+  "versionId": "6cbd8f5b-51e2-429d-8977-ca1dc4ddcb9e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c938546380db35e70a620aba118bc53a1016da9f4aec3ee2b4f8a525ee2d1914"
+  },
+  "id": "3Bq5MqXFQuq4hYXJ",
+  "tags": []
+}
